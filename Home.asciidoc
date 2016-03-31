@@ -1,1 +1,12 @@
-.Testing this
+:toc: left
+:toc-title: Titulo
+:toclevels: 4
+:source-highlighter: pygments
+:stem:
+:hardbreaks:
+
+= Processamento Digital de Imagens =
+
+Miguel Rocha Jr. <miguelsrochajr@gmail.com>
+Rodolfo Teles 
+
