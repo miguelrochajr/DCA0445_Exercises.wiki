@@ -1,0 +1,337 @@
+:toc: left
+:toc-title: Titulo
+:toclevels: 4
+:source-highlighter: pygments
+:stem:
+:hardbreaks:
+
+= Processamento Digital de Imagens =
+
+Miguel Rocha Jr. <miguelsrochajr@gmail.com>
+Rodolfo Teles 
+
+=== Programa regions.cpp ===
+
+Primeiramente, o exercício pede para que seja implementado o código cuja uma parte pré-selecionada pelo usuário seja transformada no seu negativo. De acordo com o livro Digital Image Processing, o negativo de uma imagem é definido por s = M - 1 - L, sendo L o valor do píxel e M igual à 2 elevado ao número de bits utilizados para representar os tons da determinada cor. Em minha implementação, a região da imagem selecionada fora chamada de ROI - Region of Interest. A partir das coordenadas da região de interesse. Dentro da região de interesse, cada píxel fora modificado utilizando a equação previamente descrita pelo livro citado. Para accesar os dados da classe cv::Mat, o método .at<> fora utilizado na forma a qual o gabarito obtivesse o tipo uchar. Tal tipo possui um range de 8bits, tal que 2ˆ8 = 256, a exata quantidade de bits necessário para representar os tons de cinza na imagem em grayscale utilizada por mim. O código abaixo mostra como isso fora implementado por mim.
+[source, c++]
+
+int main()
+{
+    Mat image;
+    Vec3b val;
+    int x0=200, x1=300,y0=300, y1=700; //ROI selection
+    int time = rand();
+    val[0] = 0; //B
+    val[1] = 0; //G
+    val[2] = 0; //R
+    image = imread ("/home/msrj/Downloads/Teste.jpg", CV_LOAD_IMAGE_GRAYSCALE);
+    if(!image.data)
+        cout << "Could not open the image. \n";
+    for (int i=x0; i<x1; i++){
+        for(int j=y0; j<y1; j++){
+            image.at<uchar>(i,j) = 255 - image.at<uchar>(i,j);
+        }
+    }
+    namedWindow ("Window", WINDOW_AUTOSIZE);
+    imshow("Window", image);
+    waitKey();
+}
+
+Na imagem seguinte temos o resultado do processamento do código anterior:
+
+image::http://i.imgur.com/57DUZgP.png[Output da implementação descrita acima]
+
+
+=== Trocaderegioes.cpp ===
+
+Neste exercício fora pedido que os quatro quadrantes fossem embaralhados de forma aleatória. Primeiramente, defino a minha imagem e seus primeiro até quarto quadrantes. Logo após, um vetor chamado chosen de quatro slots fora definido para ser usado posteriormente como sequência de encaixe. Por exemplo, se i=1 e chosen[1] = 3 significa que o segundo quadrante (index =1) receberá o terceiro quadrante ( valor de chosen[1] = 3). A semente srand também fora definida para termos uma sequência randômica mais confiável.
+
+[source, c++]
+
+Mat image, fstQ, sndQ, trdQ, fthQ; // fstQ = First Quarter, sndQ = Second Quarter and so on
+  Vec3b val;
+  int chosen[4] = {-1,-1,-1,-1};
+  bool flag = 1;
+  int iteration = 0;
+  srand (time(NULL));
+
+Após, a imagem fora lida e cada ponteiro fora designado ao seu devido quadrante.
+
+[source, c++]
+  image= imread("/home/msrj/Downloads/Teste.jpg",CV_LOAD_IMAGE_GRAYSCALE);
+  if(!image.data)
+    cout << "Could not open the file" << endl;
+  fstQ = image(Rect(0, 0, image.cols/2, image.rows/2)); // Rect (x, y, width, height)
+  sndQ = image(Rect( image.cols/2, 0, image.cols/2, image.rows/2));
+  trdQ = image(Rect( 0, image.rows/2, image.cols/2, image.rows/2));
+  fthQ = image(Rect( image.cols/2, image.rows/2, image.cols/2, image.rows/2));
+
+Logo depois vem um ponto importante, um objeto cv::Mat fora criado e o resultado do método clone em image.clone() fora assinalado a ele. O método clone é importantíssimo pois cria uma outra instância na memória a qual o ponteiro cv::Mat recém criado irá apontar. 
+
+[source, c++]
+  Mat final = image.clone();
+
+Depois, o vetor chosen[] é preenchido de forma randômica e as decisões acontecem. Primeiro: seleciona-se qual o quadrante será selecionado para entrar no primeiro quadrante, depois o mais um (diferente dos anteriores) para o segundo quadrante e assim sucessivamente até o quarto quadrante.
+[source, c++]
+
+  for (int i=0; i<4; i++){
+      int choose;
+      Mat temp;
+      choose = chosen[i];
+      cout << choose << endl;
+      switch (choose) //Which quarter of the image is going to be placed
+      {
+            case 0:
+                cout << "First quarter" << endl;
+                temp = fstQ.clone();
+                break;
+            case 1:
+                cout << "Second quarter" << endl;
+                temp = sndQ.clone();
+                break;
+            case 2:
+                cout << "Third Quarter" << endl;
+                temp = trdQ.clone();
+                break;
+            case 3:
+                cout << "Fourth Quarter" << endl;
+                temp = fthQ.clone();
+                break;
+      }
+      switch (i) //The first selected quarter will be placed into the first quarter. The second selected
+                 //quarter will be placed into the second quarter and so on
+      {
+            case 0:
+                cout << "placed on first" << endl;
+                temp.copyTo(final(Rect(0, 0, image.cols/2, image.rows/2)));
+                break;
+            case 1:
+                cout << "placed on 2nd" << endl;
+                temp.copyTo(final(Rect( image.cols/2, 0, image.cols/2, image.rows/2)));
+                break;
+            case 2:
+                cout << "placed on 3rd" << endl;
+                temp.copyTo(final(Rect( 0, image.rows/2, image.cols/2, image.rows/2)));
+                break;
+            case 3:
+                cout << "placed on 4th" << endl;
+                temp.copyTo(final(Rect( image.cols/2, image.rows/2, image.cols/2, image.rows/2)));
+                break;
+      }
+  }
+
+O resultado do embaralhamento dos quadrantes é mostrado na imagem a seguir.
+
+image::http://i.imgur.com/eMjYV3u.png[Output do código descrito acima]
+
+
+=== Labeling.cpp ===
+
+O presente exercício pede par que contemos os objetos com e sem buracos desconsiderando as bordas. Primeiramente, desconsideremos os objetos que tocam as bordas fazendo com que, primeiramente, as linhas e colunas mais externas sejam brancas. Em meu código, a seguinte função faz isso.
+
+[source, c++]
+void white_edges(Mat image, int width, int height) //Makes the edges of the picture white
+{
+    for(int i=0; i<height; i++) //traverse the left edge
+    {
+      for(int j=0; j<1; j++){
+          image.at<uchar>(i,j) = 255;
+      }
+    }
+
+    for(int i=0; i<height; i++) //traverse right edge
+    {
+      for(int j=width-1; j<width; j++)
+      {
+          image.at<uchar>(i,j) = 255;
+      }
+    }
+
+    for(int i=height-1; i<height; i++) //traverse bottom edge
+    {
+      for(int j=0; j<width; j++)
+      {
+          image.at<uchar>(i,j) = 255;
+      }
+    }
+
+    for(int i=0; i<1; i++) //traverse top edge
+    {
+      for(int j=0; j<width; j++)
+      {
+          image.at<uchar>(i,j) = 255;
+      }
+    }
+}
+
+Após o primeiro passo, temos a seguinte imagem.
+
+image::http://i.imgur.com/rLupdoS.png[Bordas brancas.]
+
+A utilização de bordas brancas é útil para apagarmos os objetos que tocam as bordas. Invocando o método floodfill no píxel <0,0> a semente branca do píxel superior equerdo fará com que todas as superfícies as quais a borda toca sejam pintadas. Assim, sabendo que o background já possui valor 0, pintamos os objetos com tal valor para "apaga-los" da imagem.
+[source, c++]
+  CvPoint p;
+  image = imread("/home/msrj/Documents/PDI/Exercicios/labeling/bolhas.png",CV_LOAD_IMAGE_GRAYSCALE);
+  if(!image.data){
+    cout << "Sorry! The image could not be loaded. \n";
+    return(-1);
+  }
+  width=image.size().width;
+  height=image.size().height;
+  p.x=0;
+  p.y=0;
+  white_edges(image, width, height); //Make the edges white
+  floodFill(image,p,0); // Erase the objects that are touching the edges.
+
+image::http://i.imgur.com/zNOwtbd.png[Imagem com as bordas apagadas.]
+
+Após tal passo, o background sofre um algorítimo de floodfill, pintando-o de 1. Isto serve para que ele se diferencie dos buracos nos objetos - os quais ainda ficarão pintados de 0.
+
+[source, c++]
+  white_edges(image, width, height); //Make the edges white
+  floodFill(image,p,0); // Erase the objects that are touching the edges.
+  floodFill(image, p, 1); //Label the background with 1
+
+Após isso, as imagens são etiquetadas com diferentes tons de cinza. No caso, como já fora atribuido o valor 1 ao background, os objetos que sobraram foram etiquetados com valores maiores que a unidade. Em nosso projeto, para diferenciar os objetos os quais possuem ou não um buraco, criamos um simples Struct nomeado Object. Nele, temos um valor para o tom do objeto e um flag booleado para quando tal objeto tiver um buraco este ter valor igual a 1. Para armazenar múltiplos objetos, utilizamos a classe vector do c++.
+
+[source, c++]
+struct Object {
+    int value;
+    bool flag_hole =0; // zero means there is NO hole. One means that a hole EXIST in it.
+};
+vector<Object> objects; //this vector will store each object with its specific grayscale value and say if it has a hole or not.
+
+Durante a etiquetagem na função Label, assim que um objeto era encontrado, o método .push era evocado para que ele fosse devidamente cadastrado.
+
+[source, c++]
+void Label(Mat image, int& labels, CvPoint* p) //Label the regions of the image
+{
+    Object temp;
+    for(int i=0; i<image.size().height; i++)
+    {
+      for(int j=0; j<image.size().width; j++)
+      {
+        if(image.at<uchar>(i,j) == 255)
+        {
+          //Found an object
+          labels++;
+          p->x=j;
+          p->y=i;
+          floodFill(image,*p,labels);
+          temp.value = labels;
+          objects.push_back(temp);//NEW OBJECTS PUSHED TO THE VECTOR
+        }
+      }
+    }
+}
+
+Com os objetos devidamente cadastrados, agora podemos a função look4objects cuja função é procurar objetos e dizer se lá temos ou não um buraco. Quando encontrado um objeto, começa-se a procurar por um buraco. Se tal for encontrado no objeto de tom *labels*, este será marcado no *vector<Object> objects* com o flag_hole = 1, signifcando que aquele possui um buraco.
+
+[source, c++]
+void look4objects (Mat image, int& labels)
+{
+    CvPoint p;
+    int label;
+    for(int i=0; i<image.size().height; i++)
+    {
+      for(int j=0; j<image.size().width; j++)
+      {
+          if( int(image.at<uchar>(i,j)) > 1 && int(image.at<uchar>(i,j)) <= labels) //Found a labled object!
+          {
+              label = int(image.at<uchar>(i,j)); //Save which is the label we have found.
+              do{
+                  j++; //look the next pixel
+                  if(int(image.at<uchar>(i,j))==0)
+                  {
+                      objects[label-2].flag_hole = 1; // if the pixel inside is a zero, this means we have a hole in the object labled with the value "label"
+                  }
+              }while(int(image.at<uchar>(i,j))!= 0 && j<image.size().width);
+          }
+      }
+    }
+}
+
+Após tal processo, os valores deo vector<Object> objetcs são contados entre os que possuem o flag =1 para objetos com buraco e flag=0 para os sem buraco. O resultado final fora o seguinte:
+
+image::http://i.imgur.com/ebJaxb0.png[Resultado do programa labeling.cpp]
+
+=== Manipulação de Histogramas ===
+
+Para a implementação da manipulação de histogramas, a função de transformação utilizada fora a presente no livro _Digital Image Processing, Rafael Gonzalez. 3a Ed._ onde *s* é o valor transformado do píxel e *pr* é a probabilidade do píxel, ou a ocorrência no histograma normalizado. 
+
+image::http://i.imgur.com/Z5FR1sk.png[Equação utilizada para implementação do histograma]
+
+Durante a modificação, dentro do loop While a função equalize_image criada por mim fora invocada e abaixo está sua implementação. Ela reproduz a equação acima.
+
+[source, c++]
+
+void equalize_image (Mat image, int L){
+    float R[256]={}, G[256]={}, B[256]={}; //Each array will have the index as the Intensity and the value as the occurency
+    int height = image.size().height;
+    int width = image.size().width;
+    float sum=0.0;
+    float A = width*height;
+    Vec3b intensity;
+    float sumR = 0, sumG=0, sumB=0;
+    //First, let's build the histogram array
+    for(int i=0; i<height;i++)
+    {
+        for(int j=0; j<width; j++)
+        {
+            intensity = image.at<Vec3b>(i,j);
+            B[int((intensity.val[0]))]++;
+            G[int((intensity.val[1]))]++;
+            R[int((intensity.val[2]))]++;
+        }
+    }
+    //Now we put the Histogram array in a form of a Probability Density Funcion
+    for(int i=0; i<L; i++)
+    {
+        R[i] = R[i]/A;
+        G[i] = G[i]/A;
+        B[i] = B[i]/A;
+    }
+    for(int i=0; i<height;i++)
+    {
+        for(int j=0; j<width; j++)
+        {
+            intensity = image.at<Vec3b>(i,j);
+            intensity.val[0] = transformation(intensity.val[0], B, L);
+            intensity.val[1] = transformation(intensity.val[1], G, L);
+            intensity.val[2] = transformation(intensity.val[2], R, L);
+            image.at<Vec3b>(i,j) = intensity;
+        }
+    }
+}
+int transformation(int k, float ArrayOfData[], int L)
+{
+    float sum = 0;
+    k = k;
+    for(int i=0; i<=k; i++){
+        sum = sum + ArrayOfData[i];
+    }
+    return sum*(L-1);
+}
+
+
+As imagem da esquerda mostra o antes da equalização e a da direita o depois do processo. Note que após o processamento o histograma tendeu a uma maior uniformidade, assim como esperado.
+
+image::http://i.imgur.com/cPQvolB.png[Antes e depois da equalização]
+
+
+== Laplaciano e Laplaciano do Gaussiano ==
+
+A única mudança na implementação está no caso do Laplaciano. Quando selecionado o 'l', primeiramente se faz o que seria feito no gaussiano e depois aplica o laplaciano.
+[source, c++]
+   case 'l':
+      menu();
+      mask = Mat(3, 3, CV_32F, gauss);
+      scaleAdd(mask, 1/16.0, Mat::zeros(3,3,CV_32F), mask1);
+      mask = mask1;
+      mask = Mat(3, 3, CV_32F, laplacian);
+      printmask(mask);
+      break;
+
+Desta forma, obtemos o Laplaciano do Gaussiano. As duas imagens abaixo são resultados do Laplaciano (esquerda) e Laplaciano do Gaussiano (direita). Note que as imagens são extremamente semelhantes. O motivo é que embora o gaussiano faça que a imagem torne-se um pouco mais suave, não a faz perder os contornos dados pela figura - no caso, o rosto de Miguel.
+
+image::http://i.imgur.com/Qo3dG9x.png[Laplaciano (esquerda) e Laplaciano do Gaussiano (direita)]
