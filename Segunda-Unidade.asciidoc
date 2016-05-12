@@ -1,0 +1,5 @@
+=== FILTRO HOMOMÓRFICO ===
+
+Nesta primeira atividade, nos fora pedido para implementar o filtro homomórfico. Tal filtro age no domínio da frequência como um filtro passa altas, tal qual atenua as baixas frequências dá um ganho nas altas. Esta característica o permite melhorar iamgens com má iluminação pois quando levadas para o domínio da frequência, as altas frequências repsonsáveis pelos contornos serão destacas e as baixas frequências responsáveis pelas baixas variações nas cores serão atenuadas. As imagens abaixo apresentam as representações gráfica e matemática do filtro homomórfico.
+
+image::http://i.imgur.com/YF4frTr.png [Representação matemática do Filtro Homomórfico]
