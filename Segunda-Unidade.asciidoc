@@ -1,5 +1,47 @@
-=== FILTRO HOMOMÓRFICO ===
+
+= FILTRO HOMOMÓRFICO =
 
 Nesta primeira atividade, nos fora pedido para implementar o filtro homomórfico. Tal filtro age no domínio da frequência como um filtro passa altas, tal qual atenua as baixas frequências dá um ganho nas altas. Esta característica o permite melhorar iamgens com má iluminação pois quando levadas para o domínio da frequência, as altas frequências repsonsáveis pelos contornos serão destacas e as baixas frequências responsáveis pelas baixas variações nas cores serão atenuadas. As imagens abaixo apresentam as representações gráfica e matemática do filtro homomórfico.
 
-image::http://i.imgur.com/YF4frTr.png [Representação matemática do Filtro Homomórfico]
+image:http://i.imgur.com/hmJ2bI4.png[Representação Matemática]
+
+image:http://i.imgur.com/vmeEIsS.jpg[Represtanção Gráfica]
+
+Sobre a represntação gráfica, é importaten descrever o que acontece. Devido ao comportamento linear e sabendo que uma imagem f(x,y) é formada pelo produto de sua iluminância (i(x,y)) por sua reflectância (r(x,y)), para que tiremos a DFT e sua inversa, precisamos tirar o logarítimo neperiano de tal forma que: f = i*r, ln(f) = ln(i) + ln(r). Assim, podemos aplicar a propriedade da linearidade da DFT e sua inversa. 
+Sobre a representação matemática, yh, yl e D0 são valores os quais ditam o formato do filtro homomórfico, juntamente com a constate c (que será considerada 1 para este projeto).
+A imagem abaixo fora utilizada para testar o filtro.
+
+image:http://i.imgur.com/Tke8K5p.png[Imagem Original]
+
+Notando que quanto maior o valor de YH, menor o valor de YL e maior o valor de D0, temos que nosso filtro irá atenuar ainda mais as baixas frequências deixando praticamente apens as altas frequências - responsávels pelos contornos da imagem. Utilizando tais parâmetros, temos o seguinte resultado: 
+
+image:http://i.imgur.com/DmB7L9F.png[Resultado para YH e D0 máximos e YL mínimo]
+
+Note que apenas os contornos, isto é, apenas as regiões de transição onde seus componetes de Fourier são de alta frequência, permanceram. Tal resultado aplica-se perfeiamente ao que era esperado. 
+Abaixo, mostra-se a implementação do filtro homomórfico.
+
+[source, c++]
+void Homomorphic() {
+    Mat filter = Mat(padded.size(), CV_32FC2, Scalar(0));
+    Mat temp = Mat(dft_M, dft_N, CV_32F);
+    for (int i = 0; i < dft_M; i++) {
+        for (int j = 0; j < dft_N; j++) {
+            float D2 = pow(i - dft_M/2.0, 2) + pow(j - dft_N/2.0, 2);
+            float e = - (D2/pow(d0, 2));
+            temp.at<float> (i,j) = (yh - yl)*(1 - exp(e) ) + yl;
+        }
+    }
+    Mat comps[] = {temp, temp};
+    merge(comps, 2, filter);
+    Mat dftClone = DFT.clone();
+    mulSpectrums(dftClone,filter,dftClone,0);
+    deslocaDFT(dftClone);
+    idft(dftClone, dftClone);
+    vector<Mat> planos;
+    split (dftClone, planos);
+    normalize(planos[0], planos[0], 0, 1, CV_MINMAX);
+    imshow("Filtrado", planos[0]);
+    imshow("Original", image);
+}
+
+O código completo pode ser visto aqui: https://github.com/miguelrochajr/DCA0445_Exercises/blob/master/HomomorphicFilter.cpp[GitHub link]
